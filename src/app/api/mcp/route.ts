@@ -32,8 +32,7 @@ async function handleMcpRequest(req: Request): Promise<Response> {
         headers: { 'Content-Type': 'text/plain', 'X-Accel-Buffering': 'no' },
       });
     }
-    // SSE handshake
-    const server = createMcpServer();
+    const server = createMcpServer(null);
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     await server.connect(transport);
     const response = await transport.handleRequest(req);
@@ -45,43 +44,29 @@ async function handleMcpRequest(req: Request): Promise<Response> {
 
   // ── POST: JSON-RPC ───────────────────────────────────────────────────────
   if (method === 'POST') {
-    let rawBody: string;
-    try {
-      rawBody = await req.text();
-    } catch {
-      return new Response(JSON.stringify({ error: 'Cannot read body' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
     let jsonBody: any;
     try {
-      jsonBody = JSON.parse(rawBody);
+      const raw = await req.text();
+      jsonBody = JSON.parse(raw);
     } catch {
       return new Response(JSON.stringify({ error: 'Invalid JSON' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
+        status: 400, headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    // Lazy Auth — cek sebelum teruskan ke SDK
+    // Lazy Auth — resolve userId sebelum teruskan ke SDK
     const rpcMethod = jsonBody?.method as string | undefined;
     const toolName = jsonBody?.params?.name as string | undefined;
     const isProtected = rpcMethod === 'tools/call' && toolName && PROTECTED_TOOLS.has(toolName);
 
+    let userId: string | null = null;
     if (isProtected) {
-      const userId = await resolveUserId(req);
+      userId = await resolveUserId(req);
       if (!userId) return unauthorizedResponse(baseUrl);
-
-      // Inject userId ke arguments supaya tool handler bisa pakai
-      jsonBody.params ??= {};
-      jsonBody.params.arguments ??= {};
-      jsonBody.params.arguments.userId = userId;
     }
 
-    // Teruskan ke SDK dengan parsedBody yang sudah di-mutate
-    const server = createMcpServer();
+    // userId di-inject via closure ke McpServer — tidak perlu di arguments
+    const server = createMcpServer(userId);
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     await server.connect(transport);
 
