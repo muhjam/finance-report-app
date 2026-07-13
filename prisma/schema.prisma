@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Shared tables (same as hotels-app) ───────────────────────────────────────
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String?
+  role        Role         @default(USER)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  password    String       @default("Password123%")
+  apiKey      String?      @unique
+  oauthTokens OAuthToken[]
+
+  // Finance-app relations
+  reports     FinancialReport[]
+}
+
+model OAuthToken {
+  id                  String    @id @default(cuid())
+  userId              String
+  code                String?   @unique
+  accessToken         String?   @unique
+  refreshToken        String?   @unique
+  codeChallenge       String?
+  codeChallengeMethod String?
+  expiresAt           DateTime?
+  createdAt           DateTime  @default(now())
+  user                User      @relation(fields: [userId], references: [id])
+}
+
+// ─── Finance-app tables ───────────────────────────────────────────────────────
+
+model ReportCategory {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  color       String            @default("#22c55e")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  reports     FinancialReport[]
+}
+
+model FinancialReport {
+  id          String          @id @default(cuid())
+  title       String
+  description String?
+  type        ReportType
+  amount      Float
+  date        DateTime
+  status      ReportStatus    @default(DRAFT)
+  categoryId  String?
+  userId      String
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  category    ReportCategory? @relation(fields: [categoryId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ReportType {
+  INCOME
+  EXPENSE
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
