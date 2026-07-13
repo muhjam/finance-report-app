@@ -11,6 +11,7 @@ import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import Sidebar from '@/components/layout/sidebar';
 import TopNav from '@/components/layout/top-nav';
 import { FinancialReport, ReportType, ReportStatus, ReportCategory } from '@/types';
+import { TableRowsSkeleton, Skeleton } from '@/components/ui/skeleton';
 
 const STATUS_LABEL: Record<ReportStatus, string> = {
   DRAFT: 'Draf', SUBMITTED: 'Diajukan', APPROVED: 'Disetujui', REJECTED: 'Ditolak',
@@ -169,9 +170,22 @@ export default function ReportsPage() {
           {/* Table */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden">
             {isLoading ? (
-              <div className="p-8 text-center text-on-surface-variant">
-                <span className="material-symbols-outlined animate-spin text-3xl">progress_activity</span>
-              </div>
+              <table className="w-full text-sm">
+                <thead className="bg-surface-container border-b border-outline-variant">
+                  <tr>
+                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Judul</th>
+                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Tipe</th>
+                    <th className="text-right px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Jumlah</th>
+                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden md:table-cell">Tanggal</th>
+                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden sm:table-cell">Status</th>
+                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden lg:table-cell">Kategori</th>
+                    <th className="px-4 py-3" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  <TableRowsSkeleton rows={6} />
+                </tbody>
+              </table>
             ) : (reports as FinancialReport[]).length === 0 ? (
               <div className="p-12 text-center">
                 <span className="material-symbols-outlined text-5xl text-outline mb-3 block">receipt_long</span>
@@ -270,12 +284,14 @@ export default function ReportsPage() {
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {(categories as ReportCategory[]).map((c) => (
+              {isLoading ? (
+                [1,2,3,4].map(i => <Skeleton key={i} className="h-6 w-24 rounded-full" />)
+              ) : (categories as ReportCategory[]).map((c) => (
                 <span key={c.id} className="text-xs px-3 py-1 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant">
                   {c.name}
                 </span>
               ))}
-              {categories.length === 0 && !showCatForm && (
+              {!isLoading && categories.length === 0 && !showCatForm && (
                 <span className="text-xs text-outline">Belum ada kategori</span>
               )}
             </div>

@@ -5,6 +5,7 @@ import { useAuthStore } from "@/hooks/use-auth-store";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/sidebar";
 import TopNav from "@/components/layout/top-nav";
+import { SettingsSkeleton } from "@/components/ui/skeleton";
 
 export default function SettingsPage() {
   const { user } = useAuthStore();
@@ -53,7 +54,9 @@ export default function SettingsPage() {
         <Sidebar />
         <main className="md:ml-64 min-h-screen pb-16 md:pb-0">
           <TopNav title="Pengaturan" />
-          <div className="p-8 text-center text-on-surface-variant">Memuat...</div>
+          <div className="px-4 md:px-8 py-8">
+            <SettingsSkeleton />
+          </div>
         </main>
       </div>
     );

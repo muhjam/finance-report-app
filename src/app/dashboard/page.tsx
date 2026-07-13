@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import Sidebar from '@/components/layout/sidebar';
 import TopNav from '@/components/layout/top-nav';
 import { FinancialReport } from '@/types';
+import { StatCardsSkeleton, TrendChartSkeleton, RecentReportsSkeleton } from '@/components/ui/skeleton';
 
 interface Stats {
   totalReports: number;
@@ -77,11 +78,7 @@ export default function DashboardPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 animate-pulse h-28" />
-              ))}
-            </div>
+            <StatCardsSkeleton />
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               <StatCard
@@ -117,13 +114,13 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Trend chart */}
+            {isLoading ? (
+              <div className="lg:col-span-2"><TrendChartSkeleton /></div>
+            ) : (
             <div className="lg:col-span-2 bg-surface-container-lowest border border-outline-variant rounded-2xl p-6">
               <h3 className="text-base font-semibold text-on-surface mb-1">Tren Keuangan</h3>
               <p className="text-xs text-on-surface-variant mb-6">Perbandingan pemasukan dan pengeluaran 6 bulan terakhir</p>
 
-              {isLoading ? (
-                <div className="h-48 animate-pulse bg-surface-container rounded-xl" />
-              ) : (
                 <div className="h-48 flex items-end justify-between gap-2">
                   {(stats?.trends || []).map((t, i) => {
                     const max = Math.max(...(stats?.trends || []).flatMap(x => [x.income, x.expense]), 1);
@@ -148,7 +145,6 @@ export default function DashboardPage() {
                     );
                   })}
                 </div>
-              )}
 
               <div className="flex gap-4 mt-4">
                 <span className="flex items-center gap-1.5 text-xs text-on-surface-variant">
@@ -159,21 +155,18 @@ export default function DashboardPage() {
                 </span>
               </div>
             </div>
+            )}
 
             {/* Recent reports */}
+            {isLoading ? (
+              <RecentReportsSkeleton />
+            ) : (
             <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 flex flex-col">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-on-surface">Laporan Terkini</h3>
                 <a href="/reports" className="text-xs text-secondary hover:underline font-medium">Lihat semua</a>
               </div>
 
-              {isLoading ? (
-                <div className="space-y-3">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="animate-pulse bg-surface-container rounded-xl h-14" />
-                  ))}
-                </div>
-              ) : (
                 <div className="space-y-3 flex-1">
                   {(stats?.recentReports || []).length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-32 text-on-surface-variant">
@@ -207,8 +200,8 @@ export default function DashboardPage() {
                     ))
                   )}
                 </div>
-              )}
             </div>
+            )}
           </div>
         </div>
       </main>
