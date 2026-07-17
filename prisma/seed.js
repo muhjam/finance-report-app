@@ -27,12 +27,16 @@ async function main() {
   }
 
   // Default admin user
-  const hashedPassword = await bcrypt.hash('Admin123%', 10);
+  const hashedPassword = await bcrypt.hash('Password123%', 10);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@kodingkeliling.id' },
-    update: {},
+    where: { email: 'admin@kodingkeliling.com' },
+    update: {
+      password: hashedPassword,
+      name: 'Admin Koding Keliling',
+      role: 'ADMIN',
+    },
     create: {
-      email: 'admin@kodingkeliling.id',
+      email: 'admin@kodingkeliling.com',
       name: 'Admin Koding Keliling',
       password: hashedPassword,
       role: 'ADMIN',
