@@ -15,7 +15,7 @@ interface Stats {
   totalIncome: number;
   totalExpense: number;
   netBalance: number;
-  recentReports: (FinancialReport & { category: { name: string; color: string } | null })[];
+  recentReports: FinancialReport[];
   trends: { month: string; income: number; expense: number }[];
   statusCounts: { status: string; _count: { status: number } }[];
 }

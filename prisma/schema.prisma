@@ -25,32 +25,21 @@ model User {
 
 // ─── Finance-app tables ───────────────────────────────────────────────────────
 
-model ReportCategory {
-  id          String            @id @default(cuid())
-  name        String            @unique
-  description String?
-  color       String            @default("#22c55e")
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  reports     FinancialReport[]
-}
-
 model FinancialReport {
-  id          String       @id @default(cuid())
+  id          String          @id @default(cuid())
   title       String
   description String?
   type        ReportType
   amount      Float
   date        DateTime
-  status      ReportStatus @default(DRAFT)
-  categoryId  String?
+  status      ReportStatus    @default(DRAFT)
+  category    ReportCategory?
   userId      String
   notes       String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
-  category ReportCategory? @relation(fields: [categoryId], references: [id])
-  user     User            @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 enum Role {
@@ -68,4 +57,14 @@ enum ReportStatus {
   SUBMITTED
   APPROVED
   REJECTED
+}
+
+enum ReportCategory {
+  GAJI_TUNJANGAN
+  OPERASIONAL
+  MARKETING
+  INFRASTRUKTUR
+  PAJAK
+  INVESTASI
+  LAIN_LAIN
 }

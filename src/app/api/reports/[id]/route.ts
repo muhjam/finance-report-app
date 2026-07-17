@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const report = await prisma.financialReport.findUnique({
       where: { id },
-      include: { category: true, user: { select: { id: true, name: true, email: true } } },
+      include: { user: { select: { id: true, name: true, email: true } } },
     });
 
     if (!report) {
@@ -30,7 +30,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const userId = getUserFromRequest(req) || body.userId || null;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { title, description, type, amount, date, status, categoryId, notes } = body;
+    const { title, description, type, amount, date, status, category, notes } = body;
 
     const report = await prisma.financialReport.update({
       where: { id },
@@ -41,10 +41,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         ...(amount !== undefined && { amount: parseFloat(amount) }),
         ...(date !== undefined && { date: new Date(date) }),
         ...(status !== undefined && { status }),
-        ...(categoryId !== undefined && { categoryId: categoryId || null }),
+        ...(category !== undefined && { category: category || null }),
         ...(notes !== undefined && { notes }),
       },
-      include: { category: true },
     });
 
     return NextResponse.json(report);

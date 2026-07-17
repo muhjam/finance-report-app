@@ -31,11 +31,10 @@ export async function GET(req: NextRequest) {
       prisma.financialReport.findMany({
         where: userFilter,
         take: 5,
-        include: { category: true },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.financialReport.groupBy({
-        by: ['categoryId'],
+        by: ['category'],
         where: userFilter,
         _sum: { amount: true },
         _count: { id: true },

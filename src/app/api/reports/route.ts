@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import type { ReportStatus, ReportType } from '@prisma/client';
+import type { ReportCategory, ReportStatus, ReportType } from '@prisma/client';
 import prisma from '@/lib/prisma';
 
 function getUserFromRequest(req: NextRequest): string | null {
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const type = searchParams.get('type');
     const status = searchParams.get('status');
-    const categoryId = searchParams.get('categoryId');
+    const category = searchParams.get('category');
     const search = searchParams.get('search');
 
     const userId = getUserFromRequest(req);
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
         ...(userId ? { userId } : {}),
         ...(type ? { type: type as ReportType } : {}),
         ...(status ? { status: status as ReportStatus } : {}),
-        ...(categoryId ? { categoryId } : {}),
+        ...(category ? { category: category as ReportCategory } : {}),
         ...(search
           ? {
               OR: [
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
             }
           : {}),
       },
-      include: { category: true, user: { select: { id: true, name: true, email: true } } },
+      include: { user: { select: { id: true, name: true, email: true } } },
       orderBy: { date: 'desc' },
     });
 
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { title, description, type, amount, date, status, categoryId, notes } = body;
+    const { title, description, type, amount, date, status, category, notes } = body;
 
     if (!title || !type || !amount || !date) {
       return NextResponse.json({ error: 'Field wajib tidak lengkap' }, { status: 400 });
@@ -64,11 +64,10 @@ export async function POST(req: NextRequest) {
         amount: parseFloat(amount),
         date: new Date(date),
         status: status || 'DRAFT',
-        categoryId: categoryId || null,
+        category: category || null,
         userId,
         notes,
       },
-      include: { category: true },
     });
 
     return NextResponse.json(report, { status: 201 });

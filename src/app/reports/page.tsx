@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/hooks/use-auth-store';
 import {
-  useReports, useCategories, useCreateReport,
-  useUpdateReport, useDeleteReport, useCreateCategory,
+  useReports, useCreateReport, useUpdateReport, useDeleteReport,
 } from '@/hooks/use-reports';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import Sidebar from '@/components/layout/sidebar';
 import TopNav from '@/components/layout/top-nav';
-import { FinancialReport, ReportType, ReportStatus, ReportCategory } from '@/types';
-import { TableRowsSkeleton, Skeleton } from '@/components/ui/skeleton';
+import {
+  FinancialReport, ReportType, ReportStatus, ReportCategory,
+  REPORT_CATEGORIES, REPORT_CATEGORY_LABEL,
+} from '@/types';
+import { TableRowsSkeleton } from '@/components/ui/skeleton';
 
 const STATUS_LABEL: Record<ReportStatus, string> = {
   DRAFT: 'Draf', SUBMITTED: 'Diajukan', APPROVED: 'Disetujui', REJECTED: 'Ditolak',
@@ -28,11 +30,12 @@ const emptyForm = {
   amount: 0,
   amountDisplay: '',
   date: new Date().toISOString().split('T')[0],
-  status: 'DRAFT' as ReportStatus, categoryId: '', notes: '',
+  status: 'DRAFT' as ReportStatus,
+  category: '' as ReportCategory | '',
+  notes: '',
 };
 
 function formatAmountInput(val: string): { raw: number; display: string } {
-  // Strip semua non-digit
   const digits = val.replace(/\D/g, '');
   const raw = parseInt(digits || '0', 10);
   const display = raw === 0 && digits === '' ? '' : raw.toLocaleString('id-ID');
@@ -43,7 +46,6 @@ export default function ReportsPage() {
   const { user } = useAuthStore();
   const router = useRouter();
 
-  // filters
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -51,17 +53,13 @@ export default function ReportsPage() {
   const { data: reports = [], isLoading } = useReports({
     type: typeFilter || undefined, status: statusFilter || undefined, search: search || undefined,
   });
-  const { data: categories = [] } = useCategories();
   const createReport = useCreateReport();
   const updateReport = useUpdateReport();
   const deleteReport = useDeleteReport();
-  const createCategory = useCreateCategory();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
-  const [newCat, setNewCat] = useState('');
-  const [showCatForm, setShowCatForm] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => { setHydrated(true); }, []);
@@ -85,14 +83,21 @@ export default function ReportsPage() {
       amount: rawAmount,
       amountDisplay: rawAmount.toLocaleString('id-ID'),
       date: new Date(r.date).toISOString().split('T')[0],
-      status: r.status, categoryId: r.categoryId || '', notes: r.notes || '',
+      status: r.status,
+      category: r.category || '',
+      notes: r.notes || '',
     });
     setEditingId(r.id); setShowForm(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { ...form, amount: form.amount, date: new Date(form.date) };
+    const payload = {
+      ...form,
+      amount: form.amount,
+      date: new Date(form.date),
+      category: form.category || null,
+    };
     try {
       if (editingId) {
         await updateReport.mutateAsync({ id: editingId, data: payload });
@@ -109,29 +114,21 @@ export default function ReportsPage() {
     catch { alert('Gagal menghapus laporan'); }
   };
 
-  const handleAddCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCat.trim()) return;
-    try { await createCategory.mutateAsync({ name: newCat.trim() }); setNewCat(''); setShowCatForm(false); }
-    catch { alert('Gagal membuat kategori'); }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Sidebar />
-      <main className="md:ml-64 min-h-screen pb-20 md:pb-0">
+      <main className="md:ml-64 min-h-screen pb-16 md:pb-0">
         <TopNav title="Laporan Keuangan" />
         <div className="px-4 md:px-8 py-8 max-w-7xl mx-auto">
 
-          {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-2xl font-bold text-on-background">Laporan Keuangan</h2>
-              <p className="text-sm text-on-surface-variant">Kelola semua laporan pemasukan dan pengeluaran</p>
+              <h2 className="text-2xl font-bold text-on-background">Laporan</h2>
+              <p className="text-on-surface-variant text-sm mt-1">Kelola pemasukan dan pengeluaran</p>
             </div>
             <button
               onClick={openCreate}
-              className="flex items-center gap-2 px-4 py-2.5 bg-primary text-on-primary rounded-xl text-sm font-bold hover:bg-primary-container transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-on-primary rounded-xl text-sm font-bold hover:bg-primary-container transition-colors"
             >
               <span className="material-symbols-outlined text-lg">add</span>
               Tambah Laporan
@@ -139,28 +136,28 @@ export default function ReportsPage() {
           </div>
 
           {/* Filters */}
-          <div className="flex flex-wrap gap-3 mb-6">
-            <div className="relative flex-1 min-w-[200px]">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-base">search</span>
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            <div className="relative flex-1">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span>
               <input
                 type="text" placeholder="Cari laporan..."
-                className="w-full pl-9 pr-4 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
                 value={search} onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <select
-              className="px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
+              className="px-3 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
               value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
             >
-              <option value="">Semua Tipe</option>
+              <option value="">Semua tipe</option>
               <option value="INCOME">Pemasukan</option>
               <option value="EXPENSE">Pengeluaran</option>
             </select>
             <select
-              className="px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
+              className="px-3 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
               value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="">Semua Status</option>
+              <option value="">Semua status</option>
               {(Object.keys(STATUS_LABEL) as ReportStatus[]).map(s => (
                 <option key={s} value={s}>{STATUS_LABEL[s]}</option>
               ))}
@@ -170,29 +167,11 @@ export default function ReportsPage() {
           {/* Table */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden">
             {isLoading ? (
-              <table className="w-full text-sm">
-                <thead className="bg-surface-container border-b border-outline-variant">
-                  <tr>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Judul</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Tipe</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Jumlah</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden md:table-cell">Tanggal</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden sm:table-cell">Status</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant hidden lg:table-cell">Kategori</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  <TableRowsSkeleton rows={6} />
-                </tbody>
-              </table>
-            ) : (reports as FinancialReport[]).length === 0 ? (
+              <div className="p-4"><TableRowsSkeleton rows={5} /></div>
+            ) : reports.length === 0 ? (
               <div className="p-12 text-center">
-                <span className="material-symbols-outlined text-5xl text-outline mb-3 block">receipt_long</span>
-                <p className="text-on-surface-variant">Belum ada laporan keuangan</p>
-                <button onClick={openCreate} className="mt-4 px-4 py-2 bg-primary text-on-primary rounded-xl text-sm font-semibold">
-                  Tambah Laporan Pertama
-                </button>
+                <span className="material-symbols-outlined text-4xl text-outline mb-2">receipt_long</span>
+                <p className="text-on-surface-variant text-sm">Belum ada laporan</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -209,7 +188,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    {(reports as (FinancialReport & { category: ReportCategory | null })[]).map((r) => (
+                    {reports.map((r) => (
                       <tr key={r.id} className="hover:bg-surface-container transition-colors">
                         <td className="px-4 py-3">
                           <p className="font-medium text-on-surface">{r.title}</p>
@@ -240,7 +219,7 @@ export default function ReportsPage() {
                         <td className="px-4 py-3 hidden lg:table-cell">
                           {r.category ? (
                             <span className="text-xs px-2 py-1 rounded-full bg-surface-container text-on-surface-variant">
-                              {r.category.name}
+                              {REPORT_CATEGORY_LABEL[r.category]}
                             </span>
                           ) : (
                             <span className="text-xs text-outline">—</span>
@@ -269,43 +248,6 @@ export default function ReportsPage() {
                   </tbody>
                 </table>
               </div>
-            )}
-          </div>
-
-          {/* Category quick-add */}
-          <div className="mt-6 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-on-surface">Kategori</h3>
-              <button
-                onClick={() => setShowCatForm(!showCatForm)}
-                className="text-xs text-secondary hover:underline flex items-center gap-1"
-              >
-                <span className="material-symbols-outlined text-sm">add</span>Tambah
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {isLoading ? (
-                [1,2,3,4].map(i => <Skeleton key={i} className="h-6 w-24 rounded-full" />)
-              ) : (categories as ReportCategory[]).map((c) => (
-                <span key={c.id} className="text-xs px-3 py-1 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant">
-                  {c.name}
-                </span>
-              ))}
-              {!isLoading && categories.length === 0 && !showCatForm && (
-                <span className="text-xs text-outline">Belum ada kategori</span>
-              )}
-            </div>
-            {showCatForm && (
-              <form onSubmit={handleAddCategory} className="flex gap-2 mt-3">
-                <input
-                  type="text" placeholder="Nama kategori baru"
-                  className="flex-1 px-3 py-1.5 bg-surface border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
-                  value={newCat} onChange={(e) => setNewCat(e.target.value)} required
-                />
-                <button type="submit" className="px-3 py-1.5 bg-primary text-on-primary rounded-xl text-sm font-semibold">
-                  Simpan
-                </button>
-              </form>
             )}
           </div>
         </div>
@@ -390,11 +332,12 @@ export default function ReportsPage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Kategori</span>
                   <select
                     className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-xl text-sm outline-none focus:border-secondary"
-                    value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value as ReportCategory | '' })}
                   >
                     <option value="">Tanpa kategori</option>
-                    {(categories as ReportCategory[]).map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
+                    {REPORT_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{REPORT_CATEGORY_LABEL[c]}</option>
                     ))}
                   </select>
                 </label>

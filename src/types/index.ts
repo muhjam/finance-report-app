@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'USER';
+export type Role = "ADMIN" | "USER";
 
 export interface User {
   id: string;
@@ -9,17 +9,37 @@ export interface User {
   updatedAt: Date;
 }
 
-export type ReportType = 'INCOME' | 'EXPENSE';
-export type ReportStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+export type ReportType = "INCOME" | "EXPENSE";
+export type ReportStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
-export interface ReportCategory {
-  id: string;
-  name: string;
-  description?: string | null;
-  color: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+export type ReportCategory =
+  | "GAJI_TUNJANGAN"
+  | "OPERASIONAL"
+  | "MARKETING"
+  | "INFRASTRUKTUR"
+  | "PAJAK"
+  | "INVESTASI"
+  | "LAIN_LAIN";
+
+export const REPORT_CATEGORIES: ReportCategory[] = [
+  "GAJI_TUNJANGAN",
+  "OPERASIONAL",
+  "MARKETING",
+  "INFRASTRUKTUR",
+  "PAJAK",
+  "INVESTASI",
+  "LAIN_LAIN",
+];
+
+export const REPORT_CATEGORY_LABEL: Record<ReportCategory, string> = {
+  GAJI_TUNJANGAN: "Gaji & Tunjangan",
+  OPERASIONAL: "Operasional",
+  MARKETING: "Marketing",
+  INFRASTRUKTUR: "Infrastruktur",
+  PAJAK: "Pajak",
+  INVESTASI: "Investasi",
+  LAIN_LAIN: "Lain-lain",
+};
 
 export interface FinancialReport {
   id: string;
@@ -29,11 +49,10 @@ export interface FinancialReport {
   amount: number;
   date: Date;
   status: ReportStatus;
-  categoryId?: string | null;
+  category?: ReportCategory | null;
   userId: string;
   notes?: string | null;
   createdAt: Date;
   updatedAt: Date;
-  category?: ReportCategory | null;
   user?: User | null;
 }
