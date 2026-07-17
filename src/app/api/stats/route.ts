@@ -3,71 +3,78 @@ import prisma from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
   try {
-    // Resolve userId if provided
     const userId = req.headers.get('x-user-id') || undefined;
     const userFilter = userId ? { userId } : {};
 
-    const totalReports = await prisma.financialReport.count({ where: userFilter });
+    const now = new Date();
+    const trendsStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
-    const incomeResult = await prisma.financialReport.aggregate({
-      where: { ...userFilter, type: 'INCOME' },
-      _sum: { amount: true },
-    });
-    const totalIncome = incomeResult._sum.amount || 0;
+    const [
+      totalReports,
+      typeSums,
+      statusCounts,
+      recentReports,
+      categoryBreakdown,
+      trendRows,
+    ] = await Promise.all([
+      prisma.financialReport.count({ where: userFilter }),
+      prisma.financialReport.groupBy({
+        by: ['type'],
+        where: userFilter,
+        _sum: { amount: true },
+      }),
+      prisma.financialReport.groupBy({
+        by: ['status'],
+        where: userFilter,
+        _count: { status: true },
+      }),
+      prisma.financialReport.findMany({
+        where: userFilter,
+        take: 5,
+        include: { category: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.financialReport.groupBy({
+        by: ['categoryId'],
+        where: userFilter,
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
+      prisma.financialReport.findMany({
+        where: {
+          ...userFilter,
+          date: { gte: trendsStart },
+        },
+        select: { type: true, amount: true, date: true },
+      }),
+    ]);
 
-    const expenseResult = await prisma.financialReport.aggregate({
-      where: { ...userFilter, type: 'EXPENSE' },
-      _sum: { amount: true },
-    });
-    const totalExpense = expenseResult._sum.amount || 0;
-
+    const totalIncome =
+      typeSums.find((row) => row.type === 'INCOME')?._sum.amount || 0;
+    const totalExpense =
+      typeSums.find((row) => row.type === 'EXPENSE')?._sum.amount || 0;
     const netBalance = totalIncome - totalExpense;
 
-    // Reports per status
-    const statusCounts = await prisma.financialReport.groupBy({
-      by: ['status'],
-      where: userFilter,
-      _count: { status: true },
-    });
-
-    // Recent reports
-    const recentReports = await prisma.financialReport.findMany({
-      where: userFilter,
-      take: 5,
-      include: { category: true },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    // Monthly trends for the last 6 months
-    const now = new Date();
     const trends = [];
     for (let i = 5; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
 
-      const income = await prisma.financialReport.aggregate({
-        where: { ...userFilter, type: 'INCOME', date: { gte: date, lt: nextMonth } },
-        _sum: { amount: true },
-      });
-      const expense = await prisma.financialReport.aggregate({
-        where: { ...userFilter, type: 'EXPENSE', date: { gte: date, lt: nextMonth } },
-        _sum: { amount: true },
-      });
+      let income = 0;
+      let expense = 0;
+      for (const row of trendRows) {
+        if (row.date >= date && row.date < nextMonth) {
+          if (row.type === 'INCOME') income += row.amount;
+          else expense += row.amount;
+        }
+      }
 
       trends.push({
         month: date.toLocaleString('id-ID', { month: 'short' }),
-        income: income._sum.amount || 0,
-        expense: expense._sum.amount || 0,
+        income,
+        expense,
       });
     }
-
-    // Category breakdown
-    const categoryBreakdown = await prisma.financialReport.groupBy({
-      by: ['categoryId'],
-      where: userFilter,
-      _sum: { amount: true },
-      _count: { id: true },
-    });
 
     return NextResponse.json({
       totalReports,
