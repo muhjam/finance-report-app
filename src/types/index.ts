@@ -7,7 +7,6 @@ export interface User {
   role: Role;
   createdAt: Date;
   updatedAt: Date;
-  apiKey?: string | null;
 }
 
 export type ReportType = 'INCOME' | 'EXPENSE';

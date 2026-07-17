@@ -1,23 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { ReportStatus, ReportType } from '@prisma/client';
 import prisma from '@/lib/prisma';
 
-// Helper: resolve userId from Bearer token or x-user-id header
-async function getUserFromRequest(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    const record = await prisma.oAuthToken.findUnique({ where: { accessToken: token } });
-    if (record && (!record.expiresAt || record.expiresAt > new Date())) {
-      return record.userId;
-    }
-  }
-  const apiKey = req.headers.get('x-api-key');
-  if (apiKey) {
-    const user = await prisma.user.findUnique({ where: { apiKey } });
-    if (user) return user.id;
-  }
-  const userId = req.headers.get('x-user-id');
-  return userId;
+function getUserFromRequest(req: NextRequest): string | null {
+  return req.headers.get('x-user-id');
 }
 
 export async function GET(req: NextRequest) {
@@ -28,13 +14,13 @@ export async function GET(req: NextRequest) {
     const categoryId = searchParams.get('categoryId');
     const search = searchParams.get('search');
 
-    const userId = await getUserFromRequest(req);
+    const userId = getUserFromRequest(req);
 
     const reports = await prisma.financialReport.findMany({
       where: {
         ...(userId ? { userId } : {}),
-        ...(type ? { type: type as any } : {}),
-        ...(status ? { status: status as any } : {}),
+        ...(type ? { type: type as ReportType } : {}),
+        ...(status ? { status: status as ReportStatus } : {}),
         ...(categoryId ? { categoryId } : {}),
         ...(search
           ? {
@@ -59,8 +45,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    // userId bisa dari header (MCP/API) atau dari body (browser client)
-    const userId = (await getUserFromRequest(req)) || body.userId || null;
+    const userId = getUserFromRequest(req) || body.userId || null;
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -1,20 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-async function getUserFromRequest(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get('authorization');
-  if (authHeader?.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    const record = await prisma.oAuthToken.findUnique({ where: { accessToken: token } });
-    if (record && (!record.expiresAt || record.expiresAt > new Date())) {
-      return record.userId;
-    }
-  }
-  const apiKey = req.headers.get('x-api-key');
-  if (apiKey) {
-    const user = await prisma.user.findUnique({ where: { apiKey } });
-    if (user) return user.id;
-  }
+function getUserFromRequest(req: NextRequest): string | null {
   return req.headers.get('x-user-id');
 }
 
@@ -31,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     return NextResponse.json(report);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Gagal mengambil laporan' }, { status: 500 });
   }
 }
@@ -40,7 +27,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
     const body = await req.json();
-    const userId = (await getUserFromRequest(req)) || body.userId || null;
+    const userId = getUserFromRequest(req) || body.userId || null;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { title, description, type, amount, date, status, categoryId, notes } = body;
@@ -61,7 +48,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     });
 
     return NextResponse.json(report);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Gagal mengupdate laporan' }, { status: 500 });
   }
 }
@@ -69,8 +56,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    // Try to get userId from body for browser clients (no auth header)
-    let userId = await getUserFromRequest(req);
+    let userId = getUserFromRequest(req);
     if (!userId) {
       try {
         const body = await req.json();
@@ -81,7 +67,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     await prisma.financialReport.delete({ where: { id } });
     return NextResponse.json({ message: 'Laporan berhasil dihapus' });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Gagal menghapus laporan' }, { status: 500 });
   }
 }

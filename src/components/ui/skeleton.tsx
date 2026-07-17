@@ -93,37 +93,3 @@ export function TableRowsSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-// ── Settings page skeleton ──────────────────────────────────────────────────
-export function SettingsSkeleton() {
-  return (
-    <div className="space-y-6 max-w-3xl">
-      {/* Header */}
-      <div className="space-y-2 mb-8">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-72" />
-      </div>
-      {/* Profile card */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 space-y-4">
-        <Skeleton className="h-5 w-32" />
-        <div className="flex items-center gap-4">
-          <Skeleton className="w-14 h-14 rounded-full flex-shrink-0" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-3 w-56" />
-            <Skeleton className="h-5 w-20 rounded-full" />
-          </div>
-        </div>
-      </div>
-      {/* API key card */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 space-y-4">
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-4 w-full max-w-md" />
-        <Skeleton className="h-4 w-3/4" />
-        <div className="flex gap-2">
-          <Skeleton className="flex-1 h-12 rounded-xl" />
-          <Skeleton className="w-28 h-12 rounded-xl" />
-        </div>
-      </div>
-    </div>
-  );
-}
