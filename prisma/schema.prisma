@@ -18,45 +18,9 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   password  String   @default("Password123%")
-  apiKey    String?  @unique
 
   // Finance-app relations
-  reports      FinancialReport[]
-  mcpOAuthTokens McpOAuthToken[]
-  mcpApiKeys     McpApiKey[]
-}
-
-// ─── MCP OAuth / API Key tables ───────────────────────────────────────────────
-
-model McpOAuthToken {
-  id                  String    @id @default(cuid())
-  userId              String
-  code                String?   @unique
-  accessToken         String?   @unique
-  refreshToken        String?   @unique
-  codeChallenge       String?
-  codeChallengeMethod String?
-  clientId            String?   @default("mcp-default-client")
-  expiresAt           DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("mcp_oauth_tokens")
-}
-
-model McpApiKey {
-  id        String    @id @default(cuid())
-  userId    String
-  key       String    @unique
-  label     String?   @default("default")
-  createdAt DateTime  @default(now())
-  expiresAt DateTime?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("mcp_api_keys")
+  reports FinancialReport[]
 }
 
 // ─── Finance-app tables ───────────────────────────────────────────────────────
